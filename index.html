@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WAWAI EXPRESS - Portail d'Opérations Bancaires & Transferts</title>
+  <!-- Framework visuel de production -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Icônes Métiers -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Moteur Graphique Financier -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Librairie de génération de documents PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .sidebar-scrollbar::-webkit-scrollbar { width: 4px; }
+    .sidebar-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <!-- ========================================== -->
+  <!-- ÉCRAN DE CONNEXION (AUTH SÉCURISÉE)        -->
+  <!-- ========================================== -->
+  <div id="auth-container" class="flex-1 flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div class="w-full max-w-md space-y-8 bg-white p-10 rounded-3xl shadow-2xl border border-slate-100 relative">
+      <div class="text-center">
+        <!-- Utilisation dynamique du logo du projet -->
+        <img src="logo.jpg" alt="WAWAI EXPRESS" class="mx-auto h-20 w-auto object-contain rounded-2xl shadow-md border border-slate-100 mb-4">
+        <h2 class="text-3xl font-extrabold tracking-tight text-slate-900">WAWAI EXPRESS</h2>
+        <p class="mt-2 text-xs font-bold text-blue-600 uppercase tracking-widest">Core Banking & Global Remittance</p>
+      </div>
+      <form id="auth-form" class="mt-8 space-y-6">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 tracking-wider mb-2">Identifiant Professionnel</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-user-shield text-sm"></i></span>
+              <input id="auth-email" type="email" required class="block w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-semibold focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 outline-none transition" placeholder="caissier@wawai.com">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 tracking-wider mb-2">Code d'accès secret</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fa-solid fa-key text-sm"></i></span>
+              <input id="auth-password" type="password" required class="block w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-semibold focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 outline-none transition" placeholder="••••••••">
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-4 px-4 bg-gradient-to-r from-blue-700 to-blue-900 text-white font-bold rounded-2xl text-xs uppercase tracking-widest hover:shadow-lg transition active:scale-[0.99]">
+          Ouvrir la session d'agence
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- ARCHITECTURE PRINCIPALE APPLICATION        -->
+  <!-- ========================================== -->
+  <div id="app-container" class="hidden flex-1 flex flex-col md:flex-row min-h-screen bg-slate-50">
+    
+    <!-- MENU LATÉRAL STRUCTURÉ -->
+    <aside class="no-print w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 shrink-0">
+      <div class="p-6 border-b border-slate-800 flex items-center space-x-3 bg-slate-950/40">
+        <img src="logo.jpg" alt="Logo" class="h-9 w-9 object-contain rounded-lg">
+        <div>
+          <span class="block font-black text-white text-sm tracking-tight">WAWAI EXPRESS</span>
+          <span id="display-user-role" class="block text-[10px] text-amber-500 font-bold uppercase tracking-wider">Rôle</span>
+        </div>
+      </div>
+      
+      <!-- Liste ordonnée des modules financiers -->
+      <nav class="flex-1 p-4 space-y-1 overflow-y-auto sidebar-scrollbar">
+        <button data-view="dashboard" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition bg-blue-600 text-white"><i class="fa-solid fa-chart-pie w-4 text-center"></i><span>Tableau de bord</span></button>
+        <button data-view="transfer" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-paper-plane w-4 text-center"></i><span>Nouveau transfert</span></button>
+        <button data-view="withdrawal" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-money-bill-transfer w-4 text-center"></i><span>Retrait</span></button>
+        <button data-view="history" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-clock-rotate-left w-4 text-center"></i><span>Historique</span></button>
+        <button data-view="clients" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-users-gear w-4 text-center"></i><span>Clients</span></button>
+        <button data-view="agencies" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-building-columns w-4 text-center"></i><span>Agences</span></button>
+        <button data-view="safes" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-cash-register w-4 text-center"></i><span>Caisses</span></button>
+        <button data-view="virtual" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-wallet w-4 text-center"></i><span>Comptes virtuels</span></button>
+        <button data-view="operators" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-tower-cell w-4 text-center"></i><span>Opérateurs</span></button>
+        <button data-view="reports" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i><span>Rapports</span></button>
+        <button data-view="settings" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition hover:bg-slate-800 hover:text-white"><i class="fa-solid fa-sliders w-4 text-center"></i><span>Paramètres</span></button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800">
+        <button id="logout-btn" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider bg-rose-950/40 text-rose-400 hover:bg-rose-900 hover:text-white transition"><i class="fa-solid fa-right-from-bracket w-4 text-center"></i><span>Déconnexion</span></button>
+      </div>
+    </aside>
+
+    <!-- ZONE DE RENDU DES COMPOSANTS (CONTENU DYNAMIQUE) -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <!-- Topbar d'agence -->
+      <header class="no-print bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between shadow-xs sticky top-0 z-10">
+        <div>
+          <h2 id="topbar-view-title" class="text-lg font-extrabold text-slate-900 tracking-tight">Tableau de bord</h2>
+          <p id="topbar-agency-context" class="text-[11px] font-semibold text-slate-400">Agence Centrale - Session Connectée</p>
+        </div>
+        <div class="flex items-center space-x-3 bg-slate-50 px-4 py-2 rounded-2xl border border-slate-100">
+          <i class="fa-solid fa-circle text-[8px] text-emerald-500 animate-pulse"></i>
+          <span id="display-user-name" class="text-xs font-bold text-slate-700">Utilisateur</span>
+        </div>
+      </header>
+
+      <!-- Vues applicatives -->
+      <div class="p-8 flex-1">
+        
+        <!-- MODULE 1 : TABLEAU DE BORD (DASHBOARD VIZ) -->
+        <div id="view-dashboard" class="app-view space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center space-x-4 shadow-xs">
+              <div class="p-3 bg-blue-50 text-blue-600 rounded-xl"><i class="fa-solid fa-list-check text-xl"></i></div>
+              <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Transactions</p><h3 id="stat-count" class="text-xl font-black text-slate-900 mt-0.5">0</h3></div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center space-x-4 shadow-xs">
+              <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl"><i class="fa-solid fa-chart-line text-xl"></i></div>
+              <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Volume Global</p><h3 id="stat-volume" class="text-xl font-black text-slate-900 mt-0.5">0 XAF</h3></div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center space-x-4 shadow-xs">
+              <div class="p-3 bg-rose-50 text-rose-600 rounded-xl"><i class="fa-solid fa-money-bill-wave text-xl"></i></div>
+              <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Caisse Physique</p><h3 id="stat-cash" class="text-xl font-black text-slate-900 mt-0.5">0 XAF</h3></div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center space-x-4 shadow-xs">
+              <div class="p-3 bg-amber-50 text-amber-600 rounded-xl"><i class="fa-solid fa-vault text-xl"></i></div>
+              <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Compte Virtuel</p><h3 id="stat-virtual" class="text-xl font-black text-slate-900 mt-0.5">0 XAF</h3></div>
+            </div>
+          </div>
+          <!-- Ligne secondaire de KPIs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Clients Portefeuille</p><h4 id="stat-clients" class="text-lg font-extrabold text-slate-800 mt-1">0</h4>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Agences Connectées</p><h4 id="stat-agencies" class="text-lg font-extrabold text-slate-800 mt-1">0</h4>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Transferts du Jour</p><h4 id="stat-day-transfers" class="text-lg font-extrabold text-blue-600 mt-1">0 XAF</h4>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+              <p class="text-[10px] font-bold text-slate-400 uppercase">Retraits du Jour</p><h4 id="stat-day-withdrawals" class="text-lg font-extrabold text-emerald-600 mt-1">0 XAF</h4>
+            </div>
+          </div>
+          <!-- Graphiques Analytiques -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs">
+              <h4 class="text-xs font-bold text-slate-700 uppercase mb-4 tracking-wider">Courbe de Performance Mensuelle</h4>
+              <div class="h-64"><canvas id="chart-performance"></canvas></div>
+            </div>
+            <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs">
+              <h4 class="text-xs font-bold text-slate-700 uppercase mb-4 tracking-wider">Répartition par Modes de Règlement</h4>
+              <div class="h-64 flex justify-center"><canvas id="chart-modes"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE 2 : FORMULAIRE DE TRANSFERT DE FONDS -->
+        <div id="view-transfer" class="app-view hidden max-w-4xl mx-auto bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+          <form id="transfer-form" class="space-y-6">
+            <div class="flex p-1 bg-slate-100 rounded-xl max-w-md">
+              <button type="button" id="btn-scope-national" class="flex-1 py-2.5 rounded-lg text-xs font-bold uppercase transition bg-white text-slate-900 shadow-xs">National</button>
+              <button type="button" id="btn-scope-international" class="flex-1 py-2.5 rounded-lg text-xs font-bold uppercase transition text-slate-500 hover:text-slate-900">International</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Expéditeur -->
+              <div class="space-y-3 bg-slate-50/60 p-5 rounded-2xl border border-slate-100">
+                <h4 class="text-xs font-black text-blue-600 uppercase tracking-wider border-b pb-2"><i class="fa-solid fa-user text-xs mr-2"></i>Donneur d'Ordre (Expéditeur)</h4>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="text" id="tx-sender-name" placeholder="Nom" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                  <input type="text" id="tx-sender-firstname" placeholder="Prénom" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="tx-sender-gender" class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold"><option value="M">Masculin</option><option value="F">Féminin</option></select>
+                  <input type="text" id="tx-sender-phone" placeholder="Téléphone" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                </div>
+                <input type="text" id="tx-sender-address" placeholder="Adresse complète" required class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="tx-sender-country" class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold"></select>
+                  <input type="text" id="tx-sender-city" placeholder="Ville" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="tx-sender-idtype" class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold"><option value="CNI">Carte d'Identité</option><option value="Passport">Passeport</option><option value="Permis">Permis de Conduire</option></select>
+                  <input type="text" id="tx-sender-idnum" placeholder="Numéro de pièce" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                </div>
+              </div>
+
+              <!-- Bénéficiaire -->
+              <div class="space-y-3 bg-slate-50/60 p-5 rounded-2xl border border-slate-100">
+                <h4 class="text-xs font-black text-indigo-600 uppercase tracking-wider border-b pb-2"><i class="fa-solid fa-user-check text-xs mr-2"></i>Ayant Droit (Bénéficiaire)</h4>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="text" id="tx-receiver-name" placeholder="Nom" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                  <input type="text" id="tx-receiver-firstname" placeholder="Prénom" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                </div>
+                <input type="text" id="tx-receiver-phone" placeholder="Téléphone" required class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="tx-receiver-country" class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold"></select>
+                  <input type="text" id="tx-receiver-city" placeholder="Ville" required class="p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                </div>
+                <input type="text" id="tx-receiver-address" placeholder="Adresse" required class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+              </div>
+            </div>
+
+            <!-- Calculateur Financier & Mode -->
+            <div class="bg-slate-900 text-white p-6 rounded-2xl space-y-4">
+              <h4 class="text-xs font-bold uppercase text-amber-500 tracking-wider">Paramètres du Transfert</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-[10px] text-slate-400 uppercase mb-1">Mode de règlement</label>
+                  <select id="tx-payment-mode" class="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-white outline-none"></select>
+                </div>
+                <div id="wrapper-mobile-operator" class="hidden">
+                  <label class="block text-[10px] text-slate-400 uppercase mb-1">Opérateur Mobile</label>
+                  <select id="tx-mobile-operator" class="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-white outline-none"></select>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 uppercase mb-1">Montant à émettre</label>
+                  <input type="number" id="tx-amount" min="500" placeholder="0.00" required class="w-full p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-black text-amber-400 outline-none">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs border-t border-slate-800">
+                <div><span class="text-slate-400 block text-[10px]">Devises :</span><span id="calc-devises" class="font-bold">XAF → XAF</span></div>
+                <div><span class="text-slate-400 block text-[10px]">Taux appliqué :</span><span id="calc-rate" class="font-bold">1.0000</span></div>
+                <div><span class="text-slate-400 block text-[10px]">Frais Wawai (1.5%) :</span><span id="calc-fees" class="font-bold text-rose-400">0 XAF</span></div>
+                <div><span class="text-slate-400 block text-[10px]">Montant Net à Recevoir :</span><span id="calc-net" class="font-black text-emerald-400">0 XAF</span></div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                <input type="text" id="tx-reason" placeholder="Motif du transfert" required class="p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white">
+                <select id="tx-src-agency" class="p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white"></select>
+                <select id="tx-dest-agency" class="p-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs font-semibold text-white"></select>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-4 bg-gradient-to-r from-blue-700 to-blue-900 text-white font-bold rounded-2xl text-xs uppercase tracking-widest hover:shadow-lg transition">
+              Valider et comptabiliser l'émission
+            </button>
+          </form>
+        </div>
+
+        <!-- MODULE 3 : INTERFACE DE DÉCAISSEMENT (RETRAIT) -->
+        <div id="view-withdrawal" class="app-view hidden max-w-lg mx-auto bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Code de transfert unique</label>
+            <div class="flex space-x-2">
+              <input type="text" id="with-search-ref" placeholder="Ex: WW-874210" class="flex-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase tracking-wider outline-none focus:bg-white focus:border-blue-600">
+              <button type="button" id="with-btn-search" class="px-5 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold uppercase transition">Vérifier</button>
+            </div>
+          </div>
+          <div id="with-status-alert" class="hidden p-3 rounded-xl text-xs font-bold"></div>
+          <form id="with-form" class="space-y-4">
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-2 text-xs">
+              <div class="flex justify-between"><span class="text-slate-400">Expéditeur :</span> <span id="with-display-sender" class="font-bold"></span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Bénéficiaire désigné :</span> <span id="with-display-receiver" class="font-bold text-slate-900"></span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Destination :</span> <span id="with-display-dest" class="font-bold"></span></div>
+              <div class="flex justify-between border-t pt-2 text-sm"><span class="text-slate-500 font-bold">Montant à payer :</span> <span id="with-display-amount" class="font-black text-emerald-600"></span></div>
+            </div>
+            <button type="submit" id="with-submit-btn" disabled class="w-full py-4 bg-slate-200 text-slate-400 cursor-not-allowed rounded-2xl font-bold text-xs uppercase tracking-widest transition">
+              Confirmer le décaissement des fonds
+            </button>
+          </form>
+        </div>
+
+        <!-- MODULE 4 : HISTORIQUE GENERAL -->
+        <div id="view-history" class="app-view hidden bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-6 border-b bg-slate-50/50 flex items-center justify-between">
+            <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Registre National & International</h3>
+            <span class="text-[10px] font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full border border-blue-100">Live Engine Ledger</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b bg-slate-50 text-[10px] uppercase font-black text-slate-400 tracking-wider">
+                  <th class="p-4 pl-6">Référence</th>
+                  <th class="p-4">Type / Canal</th>
+                  <th class="p-4">Tiers (Donneur / Ayant-droit)</th>
+                  <th class="p-4">Géographie</th>
+                  <th class="p-4 text-right">Montant Brut</th>
+                  <th class="p-4 pr-6">Statut Comptable</th>
+                </tr>
+              </thead>
+              <tbody id="table-history-tbody" class="divide-y divide-slate-100 text-xs font-semibold text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- MODULE 5 : CLIENTS -->
+        <div id="view-clients" class="app-view hidden bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
+          <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Base KYC Unique Clients</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse"><thead class="text-[10px] uppercase text-slate-400 border-b bg-slate-50"><tr class="font-black tracking-wider"><th class="p-3">Nom</th><th class="p-3">Prénom</th><th class="p-3">Téléphone</th><th class="p-3">Ville</th><th class="p-3">ID Certifié</th></tr></thead><tbody id="table-clients-tbody" class="divide-y divide-slate-100 text-xs font-semibold"></tbody></table>
+          </div>
+        </div>
+
+        <!-- MODULE 6 : AGENCES -->
+        <div id="view-agencies" class="app-view hidden bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
+          <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Cartographie des Agences Réseau</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="grid-agencies"></div>
+        </div>
+
+        <!-- MODULE 7 : CAISSES (MODULE COMPTABLE SPECIFIQUE) -->
+        <div id="view-safes" class="app-view hidden space-y-6">
+          <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+            <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Mouvements de Caisse Physique</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="safes-summary-cards"></div>
+          </div>
+        </div>
+
+        <!-- MODULE 8 : COMPTES VIRTUELS (LIQUIDITES SCRIPTURALES) -->
+        <div id="view-virtual" class="app-view hidden bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
+          <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Soldes des Comptes Scripturaux & Flottes</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="virtual-summary-cards"></div>
+        </div>
+
+        <!-- MODULE 9 : OPERATEURS MOBILE MONEY -->
+        <div id="view-operators" class="app-view hidden bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
+          <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Statut des Passerelles Télécoms</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="grid-operators"></div>
+        </div>
+
+        <!-- MODULE 10 : RAPPORTS FINANCIERS -->
+        <div id="view-reports" class="app-view hidden bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
+          <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Générateur d'Audits et Rapports de Conformité</h3>
+          <p class="text-xs text-slate-500 font-medium">Téléchargement instantané des bilans comptables journaliers aux normes de la COBAC / banques centrales.</p>
+          <button class="px-4 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm">Exporter la balance générale (.XLSX)</button>
+        </div>
+
+        <!-- MODULE 11 : PARAMÈTRES SYSTEME -->
+        <div id="view-settings" class="app-view hidden bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
+          <h3 class="text-xs font-black uppercase text-slate-500 tracking-wider">Configuration Système</h3>
+          <div class="p-4 bg-slate-50 rounded-2xl border text-xs font-semibold text-slate-600">
+            Taux de commission réseau fixé par défaut à <span class="text-blue-600 font-bold">1.5%</span>. Synchronisation API Passerelle : <span class="text-emerald-600 font-bold">Active</span>.
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL THERMIQUE : REÇU PROFESSIONNEL        -->
+  <!-- ========================================== -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 my-auto">
+      <!-- Zone d'impression structurée pour html2pdf -->
+      <div id="receipt-print-area" class="p-2">
+        <div class="text-center border-b border-dashed pb-4">
+          <img src="logo.jpg" alt="Logo" class="mx-auto h-12 w-auto object-contain mb-2">
+          <h4 class="font-black text-sm text-slate-900">WAWAI EXPRESS S.A.</h4>
+          <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Global Remittance Network</p>
+          <div class="mt-2 text-[10px] bg-slate-100 py-1 px-2 rounded font-mono font-bold" id="rcpt-ref">WW-000000</div>
+        </div>
+        
+        <div class="py-4 border-b border-dashed text-[10px] font-mono space-y-1.5 text-slate-700">
+          <div class="flex justify-between"><span>DATE / HEURE:</span><span id="rcpt-date" class="font-bold text-slate-900"></span></div>
+          <div class="flex justify-between"><span>OPÉRATEUR / CANAL:</span><span id="rcpt-mode" class="font-bold text-slate-900"></span></div>
+          <div class="flex justify-between"><span>AGENCE EMET:</span><span id="rcpt-src-agency" class="font-bold text-slate-900"></span></div>
+          <div class="flex justify-between border-b border-slate-100 pb-1"><span>AGENCE BENEF:</span><span id="rcpt-dest-agency" class="font-bold text-slate-900"></span></div>
+          <div class="pt-1"><span class="text-slate-400 font-bold">EXPÉDITEUR:</span><p id="rcpt-sender" class="font-bold text-slate-900 truncate"></p></div>
+          <div class="pt-0.5"><span class="text-slate-400 font-bold">BÉNÉFICIAIRE:</span><p id="rcpt-receiver" class="font-bold text-slate-900 truncate"></p></div>
+          <div class="flex justify-between border-t border-slate-100 pt-1"><span>DESTINATION:</span><span id="rcpt-geo" class="font-bold text-slate-900"></span></div>
+        </div>
+
+        <div class="py-3 border-b border-dashed text-[11px] font-mono space-y-1">
+          <div class="flex justify-between"><span>MONTANT ENVOYÉ:</span><span id="rcpt-amount" class="font-bold"></span></div>
+          <div class="flex justify-between text-[10px] text-slate-500"><span>FRAIS DE SERVICE:</span><span id="rcpt-fees"></span></div>
+          <div class="flex justify-between text-[10px] text-slate-500"><span>TAUX CHANGE:</span><span id="rcpt-rate"></span></div>
+          <div class="flex justify-between text-xs pt-1 font-black border-t border-slate-100 text-slate-900"><span>NET À RECEVOIR:</span><span id="rcpt-net"></span></div>
+        </div>
+
+        <div class="text-center pt-4">
+          <div class="inline-block border p-1 bg-white mb-2"><i class="fa-solid fa-qrcode text-4xl text-slate-900"></i></div>
+          <p class="text-[8px] text-slate-400 font-mono leading-tight">Le présent reçu atteste de la conformité réglementaire de la transaction. Veuillez conserver ce titre pour tout retrait.</p>
+          <p class="text-[9px] font-sans font-extrabold text-slate-600 mt-2">Sign. Opérateur : <span id="rcpt-signature" class="font-mono font-normal"></span></p>
+        </div>
+      </div>
+      
+      <!-- Actions du guichet -->
+      <div class="mt-4 grid grid-cols-2 gap-2 no-print">
+        <button onclick="window.print()" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl border transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-print"></i><span>Imprimer</span></button>
+        <button id="rcpt-btn-pdf" class="py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center space-x-1.5"><i class="fa-solid fa-file-pdf"></i><span>Export PDF</span></button>
+      </div>
+      <button onclick="document.getElementById('receipt-modal').classList.add('hidden')" class="no-print mt-2 w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">Fermer la fenêtre</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
